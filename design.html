@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meka Mode design</title>
+<style>
+html.solo{--background:#14171a;--foreground:#e9ecee;--muted-foreground:#a0a9b0;--card:#1c2125;--border:#333b41;--primary:#ffb13d;--primary-foreground:#1a1204;--destructive:#ff6b5e;--success:#5fd08a;--radius:10px;background:var(--background);color:var(--foreground);font:16px/1.55 -apple-system,system-ui,sans-serif}
+html.solo body{max-width:860px;margin:40px auto;padding:0 20px}
+*{box-sizing:border-box}
+body{margin:0;line-height:1.55}
+h1{font-size:30px;line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:20px;line-height:1.25;margin:44px 0 8px;letter-spacing:-.01em}
+p{margin:0 0 12px;max-width:66ch}
+.dim{color:var(--muted-foreground)}
+kbd{font:inherit;font-size:.86em;border:1px solid var(--border);border-radius:5px;padding:1px 6px}
+#stage{position:relative;height:400px;margin-top:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);overflow:hidden;cursor:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;font-size:14px;display:grid;grid-template:44px 1fr 60px/150px minmax(0,1fr);outline-offset:3px}
+#stage>*{min-width:0}
+.tabs{grid-column:1/3;display:flex;gap:6px;align-items:center;padding:0 10px;border-bottom:1px solid var(--border)}
+.side{grid-row:2/4;border-right:1px solid var(--border);padding:10px;display:flex;flex-direction:column;gap:6px}
+.main{padding:16px;overflow:hidden}
+.bar{display:flex;gap:8px;align-items:center;padding:0 12px 10px}
+.t{border-radius:7px;padding:5px 10px;white-space:nowrap;outline:1.5px solid transparent;outline-offset:1px}
+.tabs .t,.acts .t,.bar .t,.box{border:1px solid var(--border)}
+.box{overflow:hidden;text-overflow:ellipsis;color:var(--muted-foreground)}
+.box.full{color:var(--foreground)}
+.search{margin-left:auto;width:130px}.comp{flex:1;min-width:0}
+.on{background:var(--border)}
+.acts{display:flex;gap:8px;margin-top:12px}
+.near{outline-color:color-mix(in srgb,var(--primary) 60%,transparent)}
+.pick{outline:3px solid var(--primary)}
+.fire{background:var(--primary)!important;color:var(--primary-foreground)!important}
+.pick.risk{outline-color:var(--destructive)}
+.risk.arming{background:linear-gradient(90deg,var(--destructive) 50%,transparent 50%) 100% 0/200% 100%;animation:fill .6s linear forwards}
+@keyframes fill{to{background-position:0 0}}
+.rec{outline:3px solid var(--success)!important}
+#spot{position:absolute;left:0;top:0;width:230px;height:230px;margin:-115px 0 0 -115px;border-radius:50%;border:1px solid color-mix(in srgb,var(--primary) 55%,transparent);background:color-mix(in srgb,var(--primary) 8%,transparent);pointer-events:none}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 6px}
+.ctl button{font:inherit;font-size:14px;color:inherit;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer}
+#say{min-height:1.6em;font-weight:600}
+.rows{border-top:1px solid var(--border);margin:14px 0}
+.row{display:grid;grid-template-columns:44px 150px minmax(0,1fr);gap:12px;padding:11px 0;border-bottom:1px solid var(--border);align-items:baseline}
+.row>:first-child{font-size:26px;line-height:1}
+.row b{font-weight:600}
+.wheel{position:relative;width:min(100%,460px);height:300px;margin:18px auto}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%}
+.wheel span{position:absolute;transform:translate(-50%,-50%);font-size:14px;text-align:center;line-height:1.25;width:104px}
+ol,ul{padding-left:20px;margin:0 0 12px;max-width:66ch}li{margin:5px 0}
+@media(max-width:560px){#stage{grid-template-columns:92px minmax(0,1fr);font-size:12px}.search{display:none}.t{padding:5px 7px}.row{grid-template-columns:36px minmax(0,1fr)}.row>:last-child{grid-column:2}}
+@media(prefers-reduced-motion:no-preference){.t{transition:outline-color .1s,background-color .12s}}
+</style></head><body>
+<h1>Meka Mode</h1>
+<p>Your hand says roughly where. Meka Mode works out exactly what. You never steer a cursor.</p>
+
+<h2 style="margin-top:28px">Try the click</h2>
+<p>Your mouse stands in for your hand. Rest on an area, <b>flick</b> a short way toward the item you want, then <b>click</b> to pull the trigger. A long sweep moves the circle instead.</p>
+<div id="stage" tabindex="0" role="application" aria-label="Demo: arrow keys flick, Space pulls the trigger, T talks, Enter sends">
+  <div class="tabs"><div class="t on" data-g="tab">Meka plan</div><div class="t" data-g="tab">Beats</div><div class="t" data-g="tab">Mail</div><div class="t">+</div><div class="t box search" data-box="Search">Search</div></div>
+  <div class="side"><div class="t on" data-g="side">Today</div><div class="t" data-g="side">Game</div><div class="t" data-g="side">Plugins</div><div class="t" data-g="side">Website</div><div class="t" data-g="side">Archive</div></div>
+  <div class="main"><div id="msg">The new build is ready. Want me to push it?</div><div class="acts"><div class="t">Copy</div><div class="t">Retry</div><div class="t">Share</div><div class="t risk">Delete</div></div></div>
+  <div class="bar"><div class="t">Attach</div><div class="t box comp" data-box="Message">Message</div><div class="t" id="send">Send</div></div>
+  <div id="spot"></div>
+</div>
+<div class="ctl"><button id="talk">🤙 Talk <kbd>T</kbd></button><button id="ok">👍 Finish and send <kbd>Enter</kbd></button><span class="dim">Arrow keys also flick, Space is the trigger.</span></div>
+<div id="say" aria-live="polite">Move over the window to start.</div>
+
+<h2>How a click works</h2>
+<ol>
+<li><b>Point.</b> A circle lands near where you mean. Everything clickable inside it lights up, and the best guess is already bright. If the guess is right, skip the flick.</li>
+<li><b>Flick.</b> A short snap jumps the highlight to the next item that way and locks it. Flick again to hop again. Your hand drifting back is ignored.</li>
+<li><b>Pull the trigger.</b> Curl your pointing finger. The lock was set before the curl began, so pulling can't knock your aim off.</li>
+</ol>
+<p>Keep the trigger pulled and move to <b>drag</b>. Keep it pulled and stay still to <b>right-click</b> (on a red button, that hold means "yes, really"). Pull twice to <b>double-click</b>.</p>
+
+<h2>Nine hand signals</h2>
+<div class="rows">
+<div class="row"><span>☝️</span><b>Point</b><span>Aim, flick, trigger. Lock onto a text box and trigger to put the cursor there.</span></div>
+<div class="row"><span>🤏</span><b>Pinch and move</b><span>Scroll like a phone, in any direction. Let go while moving and it glides. Two hands pinching and pulling apart zooms.</span></div>
+<div class="row"><span>✌️</span><b>Two fingers</b><span>Slide sideways to step through tabs. Lift for a new tab. Snip twice like scissors to close one.</span></div>
+<div class="row"><span>✋</span><b>Open palm</b><span>Hold for half a second to wake Meka Mode. Once awake, it opens the wheel below.</span></div>
+<div class="row"><span>✊</span><b>Palm, then grab</b><span>Grabs the window under your hand. Move it, or push it to a screen edge to fill that half. Open your hand to drop it.</span></div>
+<div class="row"><span>🤙</span><b>Phone</b><span>Starts Superwhisper in the box it guessed. Do it again to finish without sending.</span></div>
+<div class="row"><span>👍</span><b>Thumbs up</b><span>Hold it a moment for yes: finish talking and send. When you're not talking, it presses Return.</span></div>
+<div class="row"><span>👎</span><b>Thumbs down</b><span>Hold it a moment for no: presses Escape. While talking, it throws the recording away.</span></div>
+<div class="row"><span>👇</span><b>Hand down</b><span>Drop your hand out of view and whatever you were doing is let go. Superwhisper keeps listening, so you can talk with your hands resting.</span></div>
+</div>
+
+<h2>The palm wheel</h2>
+<p>Hold up your palm, move toward a choice, close your hand to pick it. Once you know the directions you can do it in one move without waiting for the wheel. Drop your hand to cancel.</p>
+<div class="wheel" role="img" aria-label="Wheel: up all windows, up-right forward, right next desktop, down-right open Skydive, down hide window, down-left undo, left previous desktop, up-left back">
+<svg viewBox="0 0 460 300" fill="none" stroke="var(--border)"><ellipse cx="230" cy="150" rx="222" ry="142"/><ellipse cx="230" cy="150" rx="58" ry="38" stroke="var(--primary)" stroke-width="2"/><path d="M252 115 296 19M283 134 432 92M283 166 432 208M252 185 296 281M208 185 164 281M177 166 28 208M177 134 28 92M208 115 164 19"/></svg>
+<span style="left:50%;top:50%;font-size:26px">✋</span><span style="left:50%;top:18%">All windows</span><span style="left:75%;top:26%">Forward</span><span style="left:84%;top:50%">Next desktop</span><span style="left:75%;top:74%">Open Skydive</span><span style="left:50%;top:82%">Hide window</span><span style="left:25%;top:74%">Undo</span><span style="left:16%;top:50%">Previous desktop</span><span style="left:25%;top:26%">Back</span>
+</div>
+
+<h2>Talking: which box does it pick?</h2>
+<p>It takes the first of these that exists, and outlines it in green before you start speaking:</p>
+<ol>
+<li>The box you're pointing at.</li>
+<li>The box your cursor is already in.</li>
+<li>The box you last talked into in this app or site.</li>
+<li>The main message or search box in the front window.</li>
+</ol>
+<p>Wrong guess? Keep talking, point at the right box and pull the trigger. The text goes there when you finish. If it can't find any box, it asks you to point at one.</p>
+<p>👍 waits until your words actually show up in the box before it sends. If they never arrive, nothing is sent.</p>
+
+<h2>Stopping accidents</h2>
+<ul>
+<li>Nothing works until you wake it with a palm. It sleeps after 10 seconds without a hand.</li>
+<li>Touching the keyboard or trackpad pauses it straight away.</li>
+<li>Delete, Buy, Pay and Quit turn red and need the trigger held. Try Delete in the demo.</li>
+<li>A small badge always shows the shape it thinks it sees, so a misread is obvious.</li>
+<li>Camera pictures stay in memory on your Mac. They are never saved or uploaded.</li>
+</ul>
+
+<h2>How it gets built</h2>
+<p>A small native Mac app in the menu bar, with a keyboard shortcut that turns it and the camera on and off. Apple's built-in hand tracking reads the camera. The Mac's accessibility system, the one screen readers use, lists what can be clicked. No AI usage is spent.</p>
+<ol>
+<li><b>Feel test.</b> Point, flick, trigger, pinch scroll and 🤙 talk. Tune it to your hand until you'd choose it over the trackpad.</li>
+<li><b>Everyday set.</b> Tabs, palm wheel, 👍 and 👎, held trigger for risky buttons.</li>
+<li><b>Extras.</b> Moving windows, two-hand zoom, opening Skydive.</li>
+</ol>
+
+<h2>What could go wrong</h2>
+<ul>
+<li><b>The trigger is the biggest risk.</b> A finger aimed straight at the camera looks like a dot, so a curl is hard to see. The plan is to point with your finger tilted up and aim from your knuckle. If that still misses, the trigger becomes dropping your thumb, like a hammer.</li>
+<li><b>Some apps hide their buttons.</b> Ableton plugins and games are the likely ones. There the circle becomes an ordinary pointer.</li>
+<li><b>Tired arms.</b> The whole screen maps to a space about the size of a sheet of paper, so your elbow can stay on the desk.</li>
+<li><b>Opening Skydive</b> may have to press its button in the ChatGPT app. I found no documented link for it.</li>
+</ul>
+<script>
+if(!getComputedStyle(document.documentElement).getPropertyValue('--background').trim())document.documentElement.classList.add('solo');
+const $=s=>document.querySelector(s),stage=$('#stage'),spot=$('#spot'),say=t=>$('#say').textContent=t,T=[...stage.querySelectorAll('.t')];
+const R=115;let aim={x:300,y:190},off={x:0,y:0},hand=null,pick=null,locked=false,burst=null,calm=0,last=null,settle,cool=0,lastBox=null,rec=null,typing,hold;
+const mid=e=>{const r=e.getBoundingClientRect(),s=stage.getBoundingClientRect();return{x:r.x-s.x+r.width/2,y:r.y-s.y+r.height/2,w:r.width/2,h:r.height/2}};
+const gap=e=>{const m=mid(e);return m.w?Math.hypot(Math.max(0,Math.abs(m.x-aim.x)-m.w),Math.max(0,Math.abs(m.y-aim.y)-m.h)):1e9};
+function draw(){
+  const near=T.filter(e=>gap(e)<R);
+  if(locked&&gap(pick)>60)locked=false;
+  if(!locked)pick=near.sort((a,b)=>gap(a)-gap(b))[0]||null;
+  T.forEach(e=>{e.classList.toggle('near',near.includes(e));e.classList.toggle('pick',e===pick)});
+  spot.style.transform=`translate(${aim.x}px,${aim.y}px)`;
+}
+function flick(dx,dy){
+  const L=Math.hypot(dx,dy),from=pick?mid(pick):aim;let best=null,score=1e9;
+  for(const e of T){if(e===pick)continue;const m=mid(e);if(!m.w)continue;const x=m.x-from.x,y=m.y-from.y,d=Math.hypot(x,y),c=(x*dx+y*dy)/(d*L);
+    if(c>.5&&d<R*2.4&&d*(1+3*(1-c))<score){score=d*(1+3*(1-c));best=e}}
+  if(!best)return say('Nothing to hop to that way.');
+  pick=best;locked=true;const m=mid(best);aim={x:m.x,y:m.y};cool=performance.now()+350;draw();say('Locked: '+name(best)+'. Pull the trigger.');
+}
+const name=e=>e.dataset.box?e.dataset.box+' box':e.textContent;
+const rebase=()=>{if(hand)off={x:aim.x-hand.x,y:aim.y-hand.y}};
+function endBurst(){if(!burst)return;const b=burst;burst=null;const dx=hand.x-b.x,dy=hand.y-b.y;if(Math.hypot(dx,dy)>18)flick(dx,dy);rebase()}
+stage.addEventListener('pointerenter',e=>{stage.focus({preventScroll:true});hand=last=null;off={x:0,y:0};burst=null;locked=false});
+stage.addEventListener('pointermove',e=>{
+  const s=stage.getBoundingClientRect(),now=performance.now(),p={x:e.clientX-s.x,y:e.clientY-s.y,t:now};
+  const v=last?Math.hypot(p.x-last.x,p.y-last.y)/Math.min(16,Math.max(1,now-last.t)):0;hand=p;
+  if(now<cool){rebase();last=p;return}
+  if(!burst&&last&&v>.7&&(now-last.t>90||now-calm>90))burst={x:last.x,y:last.y,t:now};
+  if(v>.35)calm=now;
+  if(burst){
+    clearTimeout(settle);
+    if(Math.hypot(p.x-burst.x,p.y-burst.y)>170||now-burst.t>260)burst=null; // long sweep: travel, not a flick
+    else settle=setTimeout(endBurst,60);
+  }
+  if(!burst){if(!locked){off.x*=.96;off.y*=.96}aim={x:Math.min(s.width,Math.max(0,p.x+off.x)),y:Math.min(s.height,Math.max(0,p.y+off.y))};draw()}
+  last=p;
+});
+function fire(){
+  const e=pick;if(!e)return;e.classList.add('fire');setTimeout(()=>e.classList.remove('fire'),180);
+  if(e.id==='send')return send();
+  if(e.dataset.box){lastBox=e;if(rec){rec.classList.remove('rec');const t=rec.textContent;blank(rec);rec=e;e.classList.add('rec','full');e.textContent=t;return say('Moved your words to the '+name(e)+'.')}return say('Cursor is in the '+name(e)+'.')}
+  if(e.dataset.g)T.filter(x=>x.dataset.g===e.dataset.g).forEach(x=>x.classList.toggle('on',x===e));
+  say('Clicked: '+name(e));
+}
+function press(){if(!pick)return;if(!pick.classList.contains('risk'))return fire();
+  const e=pick;e.classList.add('arming');say('Risky button: keep holding.');clearTimeout(hold);hold=setTimeout(()=>{hold=0;e.classList.remove('arming');fire()},600)}
+function release(){if(hold){clearTimeout(hold);hold=0;T.forEach(e=>e.classList.remove('arming'));say('Let go early, so nothing happened.')}}
+stage.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){const s=stage.getBoundingClientRect();aim={x:e.clientX-s.x,y:e.clientY-s.y};locked=false;draw()}press()});
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+const blank=b=>{b.textContent=b.dataset.box;b.classList.remove('full','rec')};
+function talk(){
+  if(rec){clearInterval(typing);rec.classList.remove('rec');say('Finished. Your words are in the box, not sent.');rec=null;return}
+  const aimed=pick&&pick.dataset.box?pick:null;rec=aimed||lastBox||$('.comp');lastBox=rec;
+  say((aimed?'You pointed at the ':'Best guess: the ')+name(rec)+'. Listening…');
+  rec.classList.add('rec','full');rec.textContent='';const words='Yes push it and tell me when it is live'.split(' ');let i=0;clearInterval(typing);
+  typing=setInterval(()=>{if(!rec||i>=words.length)return clearInterval(typing);rec.textContent+=(i?' ':'')+words[i++]},160);
+}
+function send(){const b=rec||T.find(e=>e.classList.contains('full'));if(!b||!b.textContent)return say('Nothing to send yet.');clearInterval(typing);const was=name(b);if(!b.classList.contains('search'))$('#msg').textContent='You: '+b.textContent;rec=null;blank(b);say('Sent from the '+was+'.')}
+$('#talk').onclick=talk;$('#ok').onclick=send;
+const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+stage.addEventListener('keydown',e=>{if(e.repeat&&e.key===' ')return e.preventDefault();const d=dirs[e.key];if(d){flick(...d);rebase()}else if(e.key===' ')press();else if(e.key==='t'||e.key==='T')talk();else if(e.key==='Enter')send();else return;e.preventDefault()});
+stage.addEventListener('keyup',e=>{if(e.key===' ')release()});
+draw();
+</script></body></html>
